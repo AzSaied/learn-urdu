@@ -1,0 +1,69 @@
+import UIKit
+import WebKit
+
+/// Shows the lessons, which are the pages in the app's own `site` folder. Nothing is loaded from the internet.
+final class LessonsViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    private let progress = ProgressFile()
+    private(set) var web: WKWebView!
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func loadView() {
+        let setup = WKWebViewConfiguration()
+        setup.setURLSchemeHandler(SiteFiles(), forURLScheme: SiteFiles.scheme)
+        setup.mediaTypesRequiringUserActionForPlayback = []
+        setup.allowsInlineMediaPlayback = true
+        setup.userContentController.add(WeakHandler(self), name: "save")
+        web = WKWebView(frame: .zero, configuration: setup)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.isOpaque = false
+        web.backgroundColor = UIColor(named: "Launch")
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        view = web
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        open()
+    }
+
+    /// The page reads its saved progress as it starts, so it is handed over before any of the page's scripts run.
+    private func open() {
+        let scripts = web.configuration.userContentController
+        scripts.removeAllUserScripts()
+        let saved = progress.text.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } ?? "null"
+        scripts.addUserScript(WKUserScript(source: """
+            window.Phone = { load: () => \(saved), save: text => window.webkit.messageHandlers.save.postMessage(text) };
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        web.load(URLRequest(url: SiteFiles.home))
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let text = message.body as? String { progress.text = text }
+    }
+
+    /// iOS can close the page to free memory while the app is in the background.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { open() }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        action.request.url?.scheme == SiteFiles.scheme ? .allow : .cancel
+    }
+
+    /// The phone still asks the learner about the microphone itself. This only stops a second question from the page.
+    func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin, initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
+        type == .microphone ? .grant : .deny
+    }
+}
+
+/// The content controller keeps its handler for good, so it is given one that does not keep the screen alive.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
+    }
+}

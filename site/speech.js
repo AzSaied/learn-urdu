@@ -1,6 +1,7 @@
 // The iPhone's speech layer. iPhones have no Urdu voice and Home Screen apps cannot recognise speech, so the app
 // brings recordings (voice/*.bin), makes practice sentences itself (voice-worker.js), and lets the learner record and compare.
 const Speech = (() => {
+  const inApp = !!window.Phone; // the installed app (native/), which carries every sound file inside it
   const audio = new Audio(); audio.preload = 'auto';
   let turn = 0, end = null, index = null, worker = null, jobs = {}, seq = 0;
   const roman = new Map(), packs = {}, made = new Map();
@@ -32,6 +33,7 @@ const Speech = (() => {
   /* ---- recordings ---- */
   const SOUND = 'urdu-sound';
   async function file(path) {
+    if (inApp) { const r = await fetch(path); if (!r.ok) throw Error(path); return r; }
     try { const c = await caches.open(SOUND), hit = await c.match(path); if (hit) return hit; } catch {}
     const r = await fetch(path); if (!r.ok) throw Error(path);
     try { const c = await caches.open(SOUND); await c.put(path, r.clone()); } catch {}
@@ -119,14 +121,14 @@ const Speech = (() => {
   /* ---- keeping every sound on the phone ---- */
   const kept = { done: 0, all: 0, failed: false };
   async function keepAll() {
-    if (!window.caches || !window.isSecureContext) return;
+    if (inApp || !window.caches || !window.isSecureContext) return;
     const v = window.VOICE_FILES, want = [v.index, ...v.packs, v.words, ...v.model, ...v.wasm, v.ort]; kept.all = want.length; kept.done = 0; kept.failed = false;
     navigator.storage?.persist?.().catch(() => {});
     for (const f of want) { try { await file(f); kept.done++; } catch { kept.failed = true; } dispatchEvent(new Event('soundkept')); }
     if (!kept.failed) { const c = await caches.open(SOUND); for (const r of await c.keys()) if (!want.some(f => new URL(f, location.href).href === r.url)) await c.delete(r); }
   }
   addEventListener('online', () => { if (kept.failed) keepAll(); });
-  const keptText = () => !kept.all ? '' : kept.done === kept.all ? 'All sound is saved on this phone, so lessons work without the internet.'
+  const keptText = () => inApp ? 'All sound is inside the app, so lessons work without the internet.' : !kept.all ? '' : kept.done === kept.all ? 'All sound is saved on this phone, so lessons work without the internet.'
     : kept.failed ? 'Some sound has not downloaded yet. It carries on next time you open the app online.' : `Saving the sound on this phone: ${Math.round(100 * kept.done / kept.all)}%. You can start learning meanwhile.`;
 
   // The same script can be said two ways (to and tu), so remember the Roman spelling of whatever is on screen.
@@ -135,5 +137,5 @@ const Speech = (() => {
     if (typeof x.urdu === 'string' && typeof x.roman === 'string') roman.set(x.urdu, x.roman);
     for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') note(v, deep + 1);
   }
-  return { native: false, recorded, voice: () => 'ready', say, stop, canListen, record, finish, playMine, note, keepAll, keptText, settings() {} };
+  return { native: false, inApp, recorded, voice: () => 'ready', say, stop, canListen, record, finish, playMine, note, keepAll, keptText, settings() {} };
 })();

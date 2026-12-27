@@ -219,10 +219,10 @@ function hear(text, slow) {
   Speech.say(text, slow).then(r => {
     const out = document.getElementById('sayout');
     if (r.error && !/interrupted|cancel|timeout|stopped/.test(r.error)) {
-      if (out) out.textContent = 'No sound came out. Turn the volume up and tap again. The first time, the sound may need the internet.';
+      if (out) out.textContent = 'No sound came out. Turn the volume up and tap again.' + (Speech.inApp ? '' : ' The first time, the sound may need the internet.');
       else if (lesson && !lesson.warned) {
         lesson.warned = true;
-        const p = document.createElement('p'); p.className = 'verdict bad'; p.textContent = 'The sound did not play. Turn the volume up and tap to hear it. The first time, it may need the internet.';
+        const p = document.createElement('p'); p.className = 'verdict bad'; p.textContent = 'The sound did not play. Turn the volume up and tap to hear it.';
         document.querySelector('.step')?.append(p);
       }
     }

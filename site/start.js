@@ -1,5 +1,6 @@
-// Runs last: saves the app on the phone, and shows how to add it to the Home Screen when it is opened in the browser on an iPhone.
-{
+// Runs last. In the installed iPhone app (native/) everything is already on the phone, so there is nothing to do.
+// On the web: saves the app on the phone, and shows how to add it to the Home Screen when it is opened in the browser on an iPhone.
+if (!Speech.inApp) {
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   const iphone = /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
