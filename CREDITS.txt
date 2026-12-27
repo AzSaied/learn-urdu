@@ -1,0 +1,6 @@
+Learn Urdu for iPhone uses these free works.
+
+Recorded words and lesson lines: made with Kokoro-82M by hexgrad (voice hm_psi), Apache License 2.0, https://huggingface.co/hexgrad/Kokoro-82M
+Practice voice: Piper voice "rohan" (Hindi), https://github.com/OHF-Voice/piper1-gpl. Trained on the Indic TTS data of the TTS Consortium and IIT Madras, copyright Hema A Murthy and S Umesh, all rights reserved, used under https://www.iitm.ac.in/donlab/indictts/downloads/license.pdf
+Practice voice runtime: ONNX Runtime Web, Microsoft, MIT License, https://github.com/microsoft/onnxruntime
+Fonts: Noto Nastaliq Urdu and Baloo, SIL Open Font License (texts in fonts/)
