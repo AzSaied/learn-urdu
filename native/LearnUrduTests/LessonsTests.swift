@@ -75,6 +75,15 @@ final class LessonsTests: XCTestCase {
         XCTAssertEqual(ProgressFile().text, page)
     }
 
+    func testClockCanBeReadOnEveryPage() async throws {
+        let screen = try XCTUnwrap(web.window?.rootViewController)
+        XCTAssertEqual(screen.preferredStatusBarStyle, .lightContent)
+        try await run("document.querySelector('[data-level=\"1\"]').click()")
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(screen.preferredStatusBarStyle, .darkContent)
+        try await run("document.querySelector('[data-quit]').click()")
+    }
+
     /// Leaves pictures of the main screens in the app's temporary folder, for a person to look at.
     func testPictures() async throws {
         let window = try XCTUnwrap(web.window)

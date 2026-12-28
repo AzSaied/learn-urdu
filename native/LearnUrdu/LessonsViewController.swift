@@ -6,7 +6,9 @@ final class LessonsViewController: UIViewController, WKNavigationDelegate, WKUID
     private let progress = ProgressFile()
     private(set) var web: WKWebView!
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    /// The clock and battery are white over the blue heading and dark over the pale lesson pages.
+    private var darkHeading = true { didSet { setNeedsStatusBarAppearanceUpdate() } }
+    override var preferredStatusBarStyle: UIStatusBarStyle { darkHeading ? .lightContent : .darkContent }
 
     override func loadView() {
         let setup = WKWebViewConfiguration()
@@ -14,6 +16,7 @@ final class LessonsViewController: UIViewController, WKNavigationDelegate, WKUID
         setup.mediaTypesRequiringUserActionForPlayback = []
         setup.allowsInlineMediaPlayback = true
         setup.userContentController.add(WeakHandler(self), name: "save")
+        setup.userContentController.add(WeakHandler(self), name: "heading")
         web = WKWebView(frame: .zero, configuration: setup)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -39,11 +42,23 @@ final class LessonsViewController: UIViewController, WKNavigationDelegate, WKUID
         scripts.addUserScript(WKUserScript(source: """
             window.Phone = { load: () => \(saved), save: text => window.webkit.messageHandlers.save.postMessage(text) };
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        scripts.addUserScript(WKUserScript(source: """
+            {
+              let was;
+              const tell = () => { const dark = !!document.querySelector('.top'); if (dark !== was) window.webkit.messageHandlers.heading.postMessage(was = dark); };
+              new MutationObserver(tell).observe(document.getElementById('app'), { childList: true, subtree: true });
+              tell();
+            }
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         web.load(URLRequest(url: SiteFiles.home))
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        if let text = message.body as? String { progress.text = text }
+        switch message.name {
+        case "save": if let text = message.body as? String { progress.text = text }
+        case "heading": if let dark = message.body as? Bool { darkHeading = dark }
+        default: break
+        }
     }
 
     /// iOS can close the page to free memory while the app is in the background.
