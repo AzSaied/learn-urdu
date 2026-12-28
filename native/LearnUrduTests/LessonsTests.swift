@@ -74,4 +74,25 @@ final class LessonsTests: XCTestCase {
         XCTAssertNotNil(page)
         XCTAssertEqual(ProgressFile().text, page)
     }
+
+    /// Leaves pictures of the main screens in the app's temporary folder, for a person to look at.
+    func testPictures() async throws {
+        let window = try XCTUnwrap(web.window)
+        func picture(_ name: String) async throws {
+            try await Task.sleep(for: .milliseconds(700))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+            try image.jpegData(compressionQuality: 0.6)?.write(to: .temporaryDirectory.appending(path: "shot-\(name).jpg"))
+        }
+        func tap(_ selector: String) async throws { try await run("document.querySelector('\(selector)').click()") }
+        try await picture("vocabulary")
+        try await tap("[data-tab=grammar]")
+        try await picture("grammar")
+        try await tap("[data-tab=me]")
+        try await tap("[data-soundpage]")
+        try await picture("sound")
+        try await tap("[data-tab=vocab]")
+        try await tap("[data-level=\"1\"]")
+        try await picture("word")
+        try await tap("[data-quit]")
+    }
 }
